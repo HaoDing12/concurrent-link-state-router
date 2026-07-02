@@ -128,12 +128,17 @@ void RouterNode::handleClient(int client_fd) {
 
 void RouterNode::forward(Packet packet) {
   if (packet.destination == id_) {
+    std::cout << "router " << id_ << " delivered packet from " << packet.source << " to "
+              << packet.destination << " ttl " << packet.ttl << " payload \"" << packet.payload
+              << "\"" << std::endl;
     std::lock_guard<std::mutex> lock(delivered_mutex_);
     delivered_.push_back(std::move(packet));
     return;
   }
 
   if (packet.ttl <= 0) {
+    std::cerr << "router " << id_ << " dropped packet from " << packet.source << " to "
+              << packet.destination << ": ttl expired\n";
     return;
   }
   packet.ttl -= 1;
@@ -141,8 +146,13 @@ void RouterNode::forward(Packet packet) {
   const auto routes = routingTable();
   const auto route = routes.find(packet.destination);
   if (route == routes.end()) {
+    std::cerr << "router " << id_ << " dropped packet from " << packet.source << " to "
+              << packet.destination << ": no route\n";
     return;
   }
+  std::cout << "router " << id_ << " forwarding packet from " << packet.source << " to "
+            << packet.destination << " via " << route->second.next_hop << " ttl " << packet.ttl
+            << std::endl;
   sendToNextHop(route->second.next_hop, packet);
 }
 
@@ -160,6 +170,9 @@ void RouterNode::sendToNextHop(const std::string& next_hop, const Packet& packet
   if (::connect(fd, reinterpret_cast<sockaddr*>(&address), sizeof(address)) == 0) {
     const std::string frame = packet.serialize();
     ::send(fd, frame.data(), frame.size(), 0);
+  } else {
+    std::cerr << "router " << id_ << " could not connect to next hop " << next_hop << " on port "
+              << topology_.node(next_hop).port << "\n";
   }
   ::close(fd);
 }
