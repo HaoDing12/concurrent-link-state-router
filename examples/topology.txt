@@ -1,0 +1,9 @@
+# node <id> <loopback-port>
+node A 19101
+node B 19102
+node C 19103
+
+# link <node-a> <node-b> <cost>
+link A B 1
+link B C 2
+link A C 10
