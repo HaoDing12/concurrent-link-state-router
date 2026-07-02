@@ -1,0 +1,22 @@
+# Ten-node line topology with one expensive backup edge.
+node R0 19600
+node R1 19601
+node R2 19602
+node R3 19603
+node R4 19604
+node R5 19605
+node R6 19606
+node R7 19607
+node R8 19608
+node R9 19609
+
+link R0 R1 1
+link R1 R2 1
+link R2 R3 1
+link R3 R4 1
+link R4 R5 1
+link R5 R6 1
+link R6 R7 1
+link R7 R8 1
+link R8 R9 1
+link R0 R9 20

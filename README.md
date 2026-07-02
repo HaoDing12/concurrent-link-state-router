@@ -15,6 +15,7 @@ The project is intentionally small, but it exercises the same systems concerns t
 - Thread-safe outbound packet processing with mutexes and condition variables.
 - TTL-based loop prevention and explicit drop behavior.
 - Link-failure rerouting at the topology layer.
+- `routerctl` helper for route inspection, packet injection, and offline link-change previews.
 - CMake/CTest validation plus GitHub Actions CI.
 
 ## Architecture
@@ -45,12 +46,14 @@ flowchart LR
 |   `-- Topology.h            # graph, links, nodes, shortest paths
 |-- src/
 |   |-- main.cpp              # routerd CLI entrypoint
+|   |-- routerctl.cpp         # route inspection and packet injection helper
 |   |-- RouterNode.cpp        # TCP accept loop, forwarding, delivery/drop logs
 |   `-- Topology.cpp          # topology loader and Dijkstra implementation
 |-- tests/
 |   |-- topology_test.cpp     # route selection and link-failure rerouting
 |   `-- router_integration_test.cpp
 |-- examples/topology.txt     # three-node A/B/C topology
+|-- examples/ten-node-topology.txt
 `-- .github/workflows/ci.yml  # Ubuntu CMake + CTest workflow
 ```
 
@@ -72,8 +75,8 @@ ctest --test-dir build --output-on-failure
 
 CTest builds two dependency-free executables:
 
-- `topology_test` checks that A routes to C through B when A-B-C is cheaper than the direct A-C link, then verifies rerouting after the B-C link is marked down.
-- `router_integration_test` starts three in-process router nodes, sends a packet from A to C, and verifies delivery over live loopback TCP sockets.
+- `topology_test` checks three-node, five-node, and ten-node shortest-path behavior, including link-failure rerouting.
+- `router_integration_test` starts in-process router nodes and verifies live TCP delivery, TTL drop behavior, unavailable next-hop handling, and 100 concurrent packets.
 
 ## Run a Local Simulation
 
@@ -96,6 +99,14 @@ Inject a packet into router A with netcat:
 
 ```bash
 printf 'A|C|8|hello-through-b\n' | nc 127.0.0.1 19101
+```
+
+Or use `routerctl`:
+
+```bash
+./build/routerctl inject examples/topology.txt A C 8 hello-through-b
+./build/routerctl routes examples/topology.txt A
+./build/routerctl link examples/topology.txt A B C down
 ```
 
 Expected routing behavior:
@@ -168,11 +179,10 @@ Forwarding semantics:
 
 ## Current Scope
 
-This simulator models link-state routing from a shared topology file. It does not yet exchange live link-state advertisements between router processes. Runtime link changes are represented in tests through the topology API, not through a network control protocol.
+This simulator models link-state routing from a shared topology file. It does not yet exchange live link-state advertisements between router processes. `routerctl link` previews route changes from a topology file; it does not mutate running routers. See [docs/known-limitations.md](docs/known-limitations.md).
 
 ## Roadmap
 
-- Add a small `routerctl` CLI for packet injection and runtime control commands.
 - Add dynamic link-state advertisements instead of a shared startup snapshot.
 - Recompute routes after runtime link-up/link-down events.
 - Add latency and hop-count metrics for delivered packets.
