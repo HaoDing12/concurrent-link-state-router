@@ -15,6 +15,9 @@ target_compile_options(router_core PRIVATE -Wall -Wextra -Wpedantic)
 add_executable(routerd src/main.cpp)
 target_link_libraries(routerd PRIVATE router_core pthread)
 
+add_executable(routerctl src/routerctl.cpp)
+target_link_libraries(routerctl PRIVATE router_core pthread)
+
 enable_testing()
 
 add_executable(topology_test tests/topology_test.cpp)
